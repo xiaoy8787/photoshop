@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photoshop 刷題系統（含 29 題）</title>
+<style>
+  body{font-family: "Microsoft JhengHei", Arial; background:#f4f6f8; margin:0; padding:28px;}
+  .wrap{max-width:900px;margin:0 auto;background:white;padding:22px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.08);}
+  h1{margin:0 0 8px 0;font-size:20px;}
+  .meta{font-size:13px;color:#666;margin-bottom:16px;}
+  #qbox{padding:16px;border-radius:10px;background:#fff; border:1px solid #eef2f6;}
+  img.qimg{max-width:100%;height:auto;margin-top:10px;border:1px solid #ddd;border-radius:6px;}
+  .opts{margin-top:12px;}
+  label.opt{display:block;padding:8px 10px;border-radius:8px;margin-bottom:6px;border:1px solid #eee;cursor:pointer;}
+  input[type="checkbox"], input[type="radio"]{margin-right:8px;}
+  .controls{margin-top:12px;}
+  button{padding:10px 14px;border-radius:8px;border:none;cursor:pointer;font-size:15px;}
+  button#submit{background:#007bff;color:white;margin-right:8px;}
+  button#next{background:#28a745;color:white;}
+  .result{margin-top:12px;padding:12px;border-radius:8px;}
+  .correct{background:#e8fbef;border-left:6px solid #10a34a;}
+  .wrong{background:#fff0f0;border-left:6px solid #e04848;}
+  .stats{margin-top:12px;font-size:14px;color:#333;}
+  .small{font-size:13px;color:#666;}
+  .topbar{display:flex;gap:10px;align-items:center;justify-content:space-between}
+  .rightcontrols{display:flex;gap:8px;align-items:center}
+  .btn-clear{background:#f0f0f0;border-radius:8px;padding:8px 10px;font-size:13px;}
+  footer{margin-top:14px;font-size:13px;color:#666}
+  .note{font-size:13px;color:#666;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1>Photoshop 刷題練習（含 29 題）</h1>
+      <div class="meta">題型：多選題（MC）。題庫來源已由使用者上傳之 PDF 轉換。圖片位子已預留，日後可補圖。:contentReference[oaicite:1]{index=1}</div>
+    </div>
+    <div class="rightcontrols">
+      <div class="small">已答對：<span id="correctCount">0</span></div>
+      <div class="small">總題數：<span id="totalCount">0</span></div>
+      <div class="small">答對率：<span id="accuracy">0%</span></div>
+      <button class="btn-clear" id="resetBtn" title="清除進度">清除進度</button>
+    </div>
+  </div>
+
+  <div id="qbox">
+    <div id="qnum" class="small"></div>
+    <div id="qtext" style="font-size:18px;font-weight:600;"></div>
+    <img id="qimg" class="qimg" style="display:none;">
+    <div class="opts" id="opts"></div>
+    <div class="controls">
+      <button id="submit">✔ 提交答案</button>
+      <button id="next">➡ 跳過 / 下一題</button>
+      <span class="note">提示：錯題會重複出現直到答對（你要求的功能 B）。進度會自動儲存（H），並會顯示答題統計（C）。</span>
+    </div>
+    <div id="result"></div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <footer>
+    <div class="small">如何補圖：把圖片放到與此檔同一資料夾下的 images/，在對應題目的 img 欄位填入路徑（例如 images/q12.png）。</div>
+  </footer>
+</div>
+
+<script>
+// ========= 題庫（由上傳 PDF 轉換） ==========
+// 注意：img 欄位保留空字串，日後可放路徑或 URL。
+// 我把 PDF 裡的 29 題完整匯入（題目與正確答案以 PDF 內容為準）。
+const questions = [
+/* 1 */
+{
+  type:"MC",
+  img:"",
+  q:"針對Photoshop的「圖層」描述，下列何者正確？",
+  options:[
+    "圖層就像一張張堆疊在一起的透明片。",
+    "可以隨意抽換透明片的前後位置。",
+    "當需要合併所有可見圖層時，我們可以按下Ctrl+E快速鍵。",
+    "可以根據設計需要來設定圖層的不透明度。",
+    "如上圖所示，圖層中的調整圖層將作用於所有可見圖層。"
+  ],
+  answer:["圖層就像一張張堆疊在一起的透明片。","可以隨意抽換透明片的前後位置。","可以根據設計需要來設定圖層的不透明度。"]
+},
+/* 2 */
+{
+  type:"MC", img:"",
+  q:"依預設，在Photoshop中開啟影像，視窗會顯示哪些訊息？",
+  options:["檔案名稱。","影像的色彩模式。","影像的解析度。","影像的顯示百分比。","目前影像的檔案大小。"],
+  answer:["檔案名稱。","影像的色彩模式。","影像的顯示百分比。","目前影像的檔案大小。"]
+},
+/* 3 */
+{
+  type:"MC", img:"",
+  q:"在Photoshop中，下列哪些資訊可以儲存在色版中？",
+  options:["色彩資訊。","影像的色彩模式。","影像的解析度。","影像的顯示百分比。","目前影像的檔案大小。"],
+  answer:["色彩資訊。","影像的色彩模式。","影像的解析度。"]
+},
+/* 4 */
+{
+  type:"MC", img:"",
+  q:"對於「圖層遮色片」的敘述，下列何者正確？",
+  options:["白色羽化。","白色顯示。","黑色強調。","黑色隱藏。","黑色羽化。"],
+  answer:["白色顯示。","黑色隱藏。"]
+},
+/* 5 */
+{
+  type:"MC", img:"",
+  q:"下列哪些影像格式適用於網路？",
+  options:["PSD。","GIF。","JPEG。","PNG。","TIFF。"],
+  answer:["GIF。","JPEG。","PNG。"]
+},
+/* 6 (有圖示位置) */
+{
+  type:"MC", img:"", // 圖片日後補：例如 images/q6.png
+  q:"如下圖所示，下列哪些工具可以只移動選取範圍而不會移動選取的影像？",
+  options:["工具 A (圖示)","工具 B (圖示)","工具 C (圖示)","工具 D (圖示)","工具 E (圖示)"],
+  answer:["工具 B (圖示)","工具 C (圖示)","工具 D (圖示)"]
+},
+/* 7 */
+{
+  type:"MC", img:"",
+  q:"對於背景圖層的說明，下列哪些敘述是錯誤的？",
+  options:["無法將背景圖層轉換為其他類型的圖層。","背景圖層無法上下移動。","無法為背景圖層增加圖層樣式。","可以為背景圖層增加「遮色片」。","一個影像只能有一個背景圖層。"],
+  answer:["無法將背景圖層轉換為其他類型的圖層。","無法為背景圖層增加圖層樣式。"]
+},
+/* 8 */
+{
+  type:"MC", img:"",
+  q:"在Photoshop中，下列哪些因素將影響檔案大小？",
+  options:["可見圖層的數量多寡。","檔案格式。","檔案的寬度和高度。","解析度。","色彩模式。"],
+  answer:["檔案格式。","檔案的寬度和高度。","解析度。","色彩模式。"]
+},
+/* 9 */
+{
+  type:"MC", img:"",
+  q:"在Photoshop中，哪些內容不會跟著文件被儲存？",
+  options:["圖層。","色版。","步驟紀錄。","快照。","路徑。"],
+  answer:["步驟紀錄。","快照。"]
+},
+/* 10 */
+{
+  type:"MC", img:"",
+  q:"關於路徑的敘述，下列何者正確？",
+  options:[
+    "繪製路徑後，按下「路徑」面板的右上角的箭頭，在彈出選單中選擇「儲存路徑」，即可儲存繪製好的路徑。",
+    "對要儲存的工作路徑連按兩下滑鼠左鍵，在彈出對話框中輸入路徑名稱，即可儲存路徑。",
+    "工作路徑是一種暫時路徑，當新建路徑後，Photoshop會自動儲存工作路徑。",
+    "只有在選取形狀圖層時才會顯示向量圖遮色片路徑。",
+    "在「路徑」面板中，按住鍵盤上的Shift鍵，可以同時選取多個不相鄰的路徑。"
+  ],
+  answer:["繪製路徑後，按下「路徑」面板的右上角的箭頭，在彈出選單中選擇「儲存路徑」，即可儲存繪製好的路徑。","對要儲存的工作路徑連按兩下滑鼠左鍵，在彈出對話框中輸入路徑名稱，即可儲存路徑。","在「路徑」面板中，按住鍵盤上的Shift鍵，可以同時選取多個不相鄰的路徑。"]
+},
+/* 11 */
+{
+  type:"MC", img:"",
+  q:"關於解析度與影像尺寸的述敘，下列何者正確？",
+  options:[
+    "顯示一個1X1英寸，288ppi的影像到72ppi的螢幕上，影像會填滿螢幕3X3英寸。",
+    "在Photoshop中，以「100%顯示」表示一個影像像素等於一個螢幕像素。",
+    "「ppi」指的是輸出解析度；「dpi」指的是螢幕解析度。",
+    "在同樣的檔案格式下，影像解析度越高，表示從網路上下載的時間也越長。",
+    "檔案尺寸與影像解析度成正比。"
+  ],
+  answer:["在Photoshop中，以「100%顯示」表示一個影像像素等於一個螢幕像素。","在同樣的檔案格式下，影像解析度越高，表示從網路上下載的時間也越長。","檔案尺寸與影像解析度成正比。"]
+},
+/* 12 */
+{
+  type:"MC", img:"",
+  q:"影像在螢幕上的顯示大小取決於下列哪些因素？（選3項）",
+  options:["影像的像素尺寸。","螢幕解析度。","影像的寬度和高度。","螢幕大小。","螢幕厚度。"],
+  answer:["影像的像素尺寸。","螢幕解析度。","螢幕大小。"]
+},
+/* 13 */
+{
+  type:"MC", img:"",
+  q:"在Photoshop中，下列哪些工具可以讓你用影像的其他部分來取代不想要的地方？",
+  options:["工具 A (圖示)","工具 B (圖示)","工具 C (圖示)","工具 D (圖示)","工具 E (圖示)"],
+  answer:["工具 A (圖示)","工具 C (圖示)","工具 D (圖示)","工具 E (圖示)"]
+},
+/* 14 */
+{
+  type:"MC", img:"",
+  q:"在Photoshop中，執行「影像>修剪」指令，你可以依據下列哪些條件來修剪影像？",
+  options:["形狀。","透明度。","寬度和高度。","像素顏色。","隨興。"],
+  answer:["透明度。","像素顏色。"]
+},
+/* 15 */
+{
+  type:"MC", img:"",
+  q:"在Photoshop的「圖層」面板中，我們可以依照下列哪些條件對所有圖層進行搜尋？",
+  options:["名稱。","色彩模式。","混和模式。","效果。","顏色。"],
+  answer:["名稱。","混和模式。","效果。","顏色。"]
+},
+/* 16 */
+{
+  type:"MC", img:"",
+  q:"啟動Photoshop之後，在還未開啟任何影像檔案之前，軟體只會顯示出應用軟體框架。請問此時可以運用何種方法開啟電腦中的影像檔案？",
+  options:["選取：檔案＞開啟，即可叫出檔案瀏覽視窗，開啟檔案。","將影像檔案直接拖拉至應用程式框架中。","選取：檔案＞置入，即可叫出檔案瀏覽視窗，開啟檔案。","在應用程式框架中以滑鼠快速點兩下，即可叫出檔案瀏覽視窗，開啟檔案。","執行：檔案＞讀入。"],
+  answer:["選取：檔案＞開啟，即可叫出檔案瀏覽視窗，開啟檔案。","將影像檔案直接拖拉至應用程式框架中。","在應用程式框架中以滑鼠快速點兩下，即可叫出檔案瀏覽視窗，開啟檔案。"]
+},
+/* 17 */
+{
+  type:"MC", img:"",
+  q:"Photoshop 的「還原」(Undo) 行為：若想要還原多步而不是只有一步，請問可如何操作？",
+  options:["選取：檔案＞回復至前次儲存。","利用「步驟紀錄」面板（History Panel）選取要還原的操作步驟。","利用快速鍵（PC：Ctrl + Alt + z或Mac：Command + Option + z）。","選取：檔案＞自動＞批次處理。","無法還原超過一次的操作步驟。"],
+  answer:["利用「步驟紀錄」面板（History Panel）選取要還原的操作步驟。","利用快速鍵（PC：Ctrl + Alt + z或Mac：Command + Option + z）。"]
+},
+/* 18 */
+{
+  type:"MC", img:"",
+  q:"下列工具中，何者可以用來繪製向量路徑？",
+  options:["筆型工具","自訂形狀","鉛筆工具","筆刷工具","其他"],
+  answer:["筆型工具","自訂形狀"]
+},
+/* 19 */
+{
+  type:"MC", img:"",
+  q:"如何直接繪製出「正圓形」的選取範圍？（選2項）",
+  options:[
+    "使用 橢圓選取工具，設定樣式為固定比例，寬高皆為 1，拖拉即成。",
+    "使用 套索工具 手繪。",
+    "使用 橢圓工具，按住 Shift 拖拉繪製正圓。",
+    "使用 橢圓選取工具，按住 Shift 拖拉繪製正圓。",
+    "使用 橢圓選取工具，按住 Alt 拖拉繪製。"
+  ],
+  answer:["使用 橢圓選取工具，設定樣式為固定比例，寬高皆為 1，拖拉即成。","使用 橢圓選取工具，按住 Shift 拖拉繪製正圓。"]
+},
+/* 20 */
+{
+  type:"MC", img:"",
+  q:"如何取消已顯示在畫面中的選取範圍？（選2項）",
+  options:["執行：選取＞取消選取。","執行：選取＞重新選取。","執行：選取＞反轉。","按Ctrl + D（PC）或Command + D（Mac）。","按Ctrl + X（Windows）或Command + X（Mac）。"],
+  answer:["執行：選取＞取消選取。","按Ctrl + D（PC）或Command + D（Mac）。"]
+},
+/* 21 */
+{
+  type:"MC", img:"",
+  q:"「以快速遮色片模式編輯」要如何進入？",
+  options:[
+    "選擇：「選取」＞「以快速遮色片模式編輯」。",
+    "選擇：「檢視」＞「變更螢幕模式」。",
+    "點選工具面板左下方的「以快速遮色片模式編輯」功能。",
+    "點選工具面板右下方的「變更螢幕模式」功能。",
+    "按Ctrl + Q（Windows）或Command + Q（Mac）。"
+  ],
+  answer:["選擇：「選取」＞「以快速遮色片模式編輯」。","點選工具面板左下方的「以快速遮色片模式編輯」功能。"]
+},
+/* 22 */
+{
+  type:"MC", img:"",
+  q:"下列哪項可以在影像中建立「文字圖層」？",
+  options:["水平文字遮色片工具","垂直文字遮色片工具","水平文字工具","垂直文字工具","其他"],
+  answer:["水平文字工具","垂直文字工具"]
+},
+/* 23 */
+{
+  type:"MC", img:"",
+  q:"如下圖所示，將水平文字變更為垂直文字並使數字呈現垂直排列，需要哪兩項操作？",
+  options:[
+    "在 編輯 清單 選 變形 => 順時針旋轉90度",
+    "按一下選項列中的「切換文字方向」",
+    "文字 清單 => 語言選項 => 標準垂直羅馬字對齊方式",
+    "影像 清單 => 影像旋轉 => 順時針90度",
+    "無法用工具變更"
+  ],
+  answer:["按一下選項列中的「切換文字方向」","文字 清單 => 語言選項 => 標準垂直羅馬字對齊方式"]
+},
+/* 24 */
+{
+  type:"MC", img:"",
+  q:"如何將目前畫面中的選取範圍轉換成名為「elephant」的路徑？（選2項）",
+  options:[
+    "路徑面板清單選「製作工作路徑」，快速點兩下工作路徑命名 elephant。",
+    "路徑面板下方「新增路徑」，加入路徑1，快速點兩下命名 elephant。",
+    "路徑面板清單選「新增路徑」，將選取範圍轉為工作路徑，命名 elephant。",
+    "路徑面板下方按「從選取範圍建立工作路徑」，轉為工作路徑後命名 elephant。",
+    "無法將選取範圍轉換為路徑。"
+  ],
+  answer:["路徑面板清單選「製作工作路徑」，快速點兩下工作路徑命名 elephant。","路徑面板下方按「從選取範圍建立工作路徑」，轉為工作路徑後命名 elephant。"]
+},
+/* 25 */
+{
+  type:"MC", img:"",
+  q:"下列何種工具可以用來選取並移動「路徑」？",
+  options:["移動工具","路徑選取工具","直接選取工具","手形工具","其他"],
+  answer:["路徑選取工具","直接選取工具"]
+},
+/* 26 */
+{
+  type:"MC", img:"",
+  q:"下列何種工具可以用來選取並移動「形狀」？",
+  options:["移動工具","路徑選取工具","直接選取工具","手形工具","其他"],
+  answer:["移動工具","路徑選取工具","直接選取工具"]
+},
+/* 27 */
+{
+  type:"MC", img:"",
+  q:"如何將圖層樣式建立為「樣式」以便重複使用？（選2項）",
+  options:[
+    "按視窗中的「新增樣式」按鈕，命名後確定。",
+    "按確定關閉圖層樣式視窗，至樣式面板右上清單選「新增樣式」，命名確定。",
+    "按確定關閉圖層樣式視窗，至樣式面板右上清單選「儲存樣式」，命名確定。",
+    "按確定關閉圖層樣式視窗，至圖層面板右鍵點選此圖層，選「拷貝圖層樣式」，儲存檔案。",
+    "無法建立為樣式。"
+  ],
+  answer:["按視窗中的「新增樣式」按鈕，命名後確定。","按確定關閉圖層樣式視窗，至樣式面板右上清單選「新增樣式」，命名確定。"]
+},
+/* 28 */
+{
+  type:"MC", img:"",
+  q:"針對Photoshop的「圖層」描述，下列何者正確？（另一題）",
+  options:[
+    "圖層就像一張張堆疊在一起的透明片。",
+    "可以隨意抽換透明片的前後位置。",
+    "當需要合併所有可見圖層時，我們可以按下Ctrl+E快速鍵。",
+    "如上圖所示，圖層中的調整圖層將作用於所有可見圖層。",
+    "可以根據設計需要來設定圖層的不透明度。"
+  ],
+  answer:["圖層就像一張張堆疊在一起的透明片。","可以隨意抽換透明片的前後位置。","如上圖所示，圖層中的調整圖層將作用於所有可見圖層。"]
+},
+/* 29 */
+{
+  type:"MC", img:"",
+  q:"如下圖所示，下列哪些工具可以只移動選取範圍而不會移動選取的影像？（另一題）",
+  options:["工具 A (圖示)","工具 B (圖示)","工具 C (圖示)","工具 D (圖示)","工具 E (圖示)"],
+  answer:["工具 B (圖示)","工具 C (圖示)","工具 D (圖示)"]
+}
+];
+// ========== 題庫結束 ==========
+
+
+// ---------- Local state & persistence ----------
+const STORAGE_KEY = "ps_quiz_state_v1";
+let state = {
+  queue: [],          // 存放題目索引順序
+  correctSet: {},     // { idx: true } 已答對
+  wrongCounts: {},    // { idx: n } 錯誤次數
+  currentIdx: 0,      // queue 的位置索引（非題庫索引）
+  stats: {attempts:0, correct:0}
+};
+
+// 初始化或載入
+function loadState(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw){
+    try{
+      state = JSON.parse(raw);
+      // 維護兼容性：若題庫長度變動，重置 queue
+      if(!state.queue || state.queue.length === 0 || state.queue.length !== questions.length){
+        initState();
+      }
+    }catch(e){
+      initState();
+    }
+  }else initState();
+}
+
+// 建立初始 state
+function initState(){
+  state.queue = questions.map((_,i)=>i); // 0..n-1
+  state.correctSet = {};
+  state.wrongCounts = {};
+  state.currentIdx = 0;
+  state.stats = {attempts:0, correct:0};
+  saveState();
+}
+
+// 存檔
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// 重設（清除進度）
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  if(confirm("確定要清除所有進度嗎？（會清掉本機儲存）")){
+    initState();
+    render();
+  }
+});
+
+// ---------- 顯示題目 ----------
+function render(){
+  const idxInQueue = state.currentIdx;
+  const qIndex = state.queue[idxInQueue];
+  const qObj = questions[qIndex];
+
+  document.getElementById("qnum").textContent = `題目 ${idxInQueue+1} / ${questions.length}`;
+  document.getElementById("qtext").innerHTML = qObj.q;
+  const qimg = document.getElementById("qimg");
+  if(qObj.img && qObj.img.trim() !== ""){
+    qimg.src = qObj.img;
+    qimg.style.display = "block";
+  } else {
+    qimg.style.display = "none";
+  }
+
+  // 顯示 options（MC 為 checkbox）
+  const optsDiv = document.getElementById("opts");
+  let html = "";
+  qObj.options.forEach((op, k)=>{
+    html += `<label class="opt"><input type="checkbox" name="opt" value="${escapeHtml(op)}"> ${escapeHtml(op)}</label>`;
+  });
+  optsDiv.innerHTML = html;
+
+  // 結果清空
+  document.getElementById("result").innerHTML = "";
+  updateHeaderStats();
+  saveState();
+}
+
+// 提交答案
+document.getElementById("submit").addEventListener("click", ()=>{
+  handleSubmit();
+});
+
+// 下一題（用戶可按跳過；但若錯題機制啟動，跳過的題目仍保留於 queue，直到被答對）
+document.getElementById("next").addEventListener("click", ()=>{
+  // 移到下個 queue 位置
+  state.currentIdx = (state.currentIdx + 1) % state.queue.length;
+  saveState();
+  render();
+});
+
+function handleSubmit(){
+  const idxInQueue = state.currentIdx;
+  const qIndex = state.queue[idxInQueue];
+  const qObj = questions[qIndex];
+  const picked = Array.from(document.querySelectorAll("input[name='opt']:checked")).map(i=>i.value);
+
+  state.stats.attempts += 1;
+
+  // 比對（不分順序）
+  const correct = arraysEqualIgnoreOrder(picked, qObj.answer);
+
+  if(correct){
+    // 已答對
+    state.correctSet[qIndex] = true;
+    state.stats.correct += 1;
+    // 從 queue 中移除此題（錯題重複直到答對：答對後就移出）
+    state.queue.splice(idxInQueue, 1);
+    // 若 queue 仍有題目，currentIdx 保持（如果刪掉最後一題，讓 index 回到 0）
+    if(state.queue.length === 0){
+      state.currentIdx = 0;
+    }else if(idxInQueue >= state.queue.length){
+      state.currentIdx = 0;
+    }
+    showResult(true, qObj);
+  } else {
+    // 答錯：增加錯誤次數，並把題目放到 queue 的尾端（若不在尾端）
+    state.wrongCounts[qIndex] = (state.wrongCounts[qIndex] || 0) + 1;
+    // 把目前題目移到 queue 尾（先從原位刪除，再 push）
+    state.queue.splice(idxInQueue, 1);
+    state.queue.push(qIndex);
+    // currentIdx 不變（會指向下一題，因為原位被移除）
+    if(state.currentIdx >= state.queue.length) state.currentIdx = 0;
+    showResult(false, qObj);
+  }
+  updateHeaderStats();
+  saveState();
+
+  // 若 queue 空（全部答對），顯示完成訊息
+  if(state.queue.length === 0){
+    document.getElementById("result").innerHTML += `<div class="result correct" style="margin-top:8px">恭喜！你已答完所有題目，已經全部答對！</div>`;
+  }
+}
+
+// 顯示結果（正確 / 錯誤 + 正確答案）
+function showResult(isCorrect, qObj){
+  const resDiv = document.getElementById("result");
+  if(isCorrect){
+    resDiv.innerHTML = `<div class="result correct">✔ 答對了！此題已從題庫移除。</div>`;
+  } else {
+    resDiv.innerHTML = `<div class="result wrong">✖ 答錯！正確答案如下：<br><b>${qObj.answer.join("<br>")}</b><br><small class="small">（錯題會在題庫中重新出現，直到你答對）</small></div>`;
+  }
+  // 更新右上統計
+  updateHeaderStats();
+}
+
+// 更新表頭統計與下方詳細 stats
+function updateHeaderStats(){
+  const total = questions.length;
+  const correctNum = Object.keys(state.correctSet).length;
+  const acc = total === 0 ? 0 : Math.round((correctNum/total)*100);
+  document.getElementById("totalCount").textContent = total;
+  document.getElementById("correctCount").textContent = correctNum;
+  document.getElementById("accuracy").textContent = `${acc}%`;
+
+  // 詳細 stats
+  const attempts = state.stats.attempts;
+  const correct = state.stats.correct;
+  const wrongs = Object.keys(state.wrongCounts).length;
+  document.getElementById("stats").innerHTML =
+    `作答次數：${attempts} &nbsp;｜&nbsp; 正確答題次數：${correct} &nbsp;｜&nbsp; 錯題數（曾犯錯題目數）：${wrongs}`;
+}
+
+// utility: 比較兩陣列，不分順序
+function arraysEqualIgnoreOrder(a,b){
+  if(!Array.isArray(a)) a = [];
+  if(!Array.isArray(b)) b = [];
+  if(a.length !== b.length) return false;
+  const sa = a.slice().sort();
+  const sb = b.slice().sort();
+  for(let i=0;i<sa.length;i++){
+    if(sa[i] !== sb[i]) return false;
+  }
+  return true;
+}
+
+// 防 XSS 的簡單 escape（用在 option 與題目顯示中）
+function escapeHtml(s){
+  if(typeof s !== "string") return s;
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+// ---------- 初始化流程 ----------
+loadState();
+render();
+
+// 若題庫一開始就空（可能使用者清掉資料），顯示提示
+if(questions.length === 0){
+  document.getElementById("qtext").textContent = "題庫為空。";
+}
+</script>
+</body>
+</html>
